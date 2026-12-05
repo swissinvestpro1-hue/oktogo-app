@@ -1,9 +1,9 @@
 {
  "event": "ufc-fn-2026-12-05",
- "updated_at": "2026-12-05T20:37:40Z",
- "next_check_at": "2026-12-05T20:39:40Z",
+ "updated_at": "2026-12-05T20:38:42Z",
+ "next_check_at": "2026-12-05T20:40:42Z",
  "source": "web",
- "checks": 161,
+ "checks": 162,
  "fights": {
   "sr:sport_event:77364218": {
    "status": "finished",

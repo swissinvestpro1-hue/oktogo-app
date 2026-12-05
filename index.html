@@ -302,7 +302,9 @@ nav.tabs button.act svg{color:var(--red)}
 .bchk.on i{background:var(--red);border-color:var(--red);box-shadow:0 0 24px rgba(255,23,61,.8)}
 .bchk.on svg{opacity:1;transform:scale(1)}
 .bchk.pop i{animation:ckpop .55s var(--ease)}
-.hint{margin:12px 6px 0;text-align:center;font-size:13px;color:var(--t2)}
+.live{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 6px 0;font-size:12px;color:var(--t2)}
+.live i{width:8px;height:8px;border-radius:50%;flex:0 0 8px;box-shadow:0 0 10px currentColor}
+.hint{margin:6px 6px 0;text-align:center;font-size:13px;color:var(--t2)}
 .hint b{color:#fff}
 .card{border-radius:22px;background:rgba(17,19,28,.86);border:1px solid var(--line);padding:4px 14px 6px}
 .card.empty{padding:26px;text-align:center;color:var(--t3)}
@@ -669,7 +671,7 @@ function monitor(ev){
   var fr=fc.fr;
   if(fr.pre)return {c:'#34C759',t:'Programme officiel · suivi en direct dès '+hm(evStart(ev)),short:'Programmé'};
   if(!LIVE[ev.id].loaded)return {c:'#FFB020',t:'Connexion au suivi…',short:'Connexion…'};
-  if(fr.fresh)return {c:'#34C759',t:'Surveillance active',short:'Actif'};
+  if(fr.fresh)return {c:'#34C759',t:'Suivi en direct actif · relevé à '+hm(fr.lastMs)+' · le réveil s\'ajuste',short:'Actif'};
   return {c:'#FF173D',t:'Données en retard : le réveil ne sera jamais repoussé',short:'En retard'};
 }
 function roleOf(f){return f.title?'Combat pour le titre':f.main?'Combat principal':f.co?'Co-main event':f.ev.segments[f.seg].label;}
@@ -741,7 +743,8 @@ function renderHome(){
   var f=heroPick(), h='';
   if(f){
     var ev=f.ev, st=evStart(ev);
-    h+=heroCard(f)+'<p class="hint">Coche un combat : OKTOGO sonne <b>5 min avant</b> son début estimé.</p>';
+    var m=monitor(ev);
+    h+=heroCard(f)+'<p class="live"><i style="background:'+m.c+'"></i>'+esc(m.t)+'</p><p class="hint">Coche un combat : OKTOGO sonne <b>5 min avant</b> son début, recalculé en direct.</p>';
     h+='<div class="sh"><h2>'+esc(whenTag(st))+' · '+esc(evTitle(ev))+'</h2><span>'+esc(ev.venue.split(', ').pop())+'</span></div><div class="card">'+cardList(ev)+'</div>';
   } else h+='<div class="card empty">Aucun combat annoncé pour l\'instant.<br>Les prochaines cartes apparaîtront ici.</div>';
   var later=EVENTS.filter(function(ev){return !ev.finished&&(!f||ev!==f.ev);}).sort(function(a,b){return evStart(a)-evStart(b);});

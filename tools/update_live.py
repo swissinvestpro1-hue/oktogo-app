@@ -6,7 +6,7 @@ Jamais de vainqueur, de méthode, de round de fin ni de score.
 
 Usage (dans le dépôt oktogo-app) :
   python3 tools/update_live.py --statuses /tmp/statuts.json [--interval 5] [--source sportradar] [--push]
-/tmp/statuts.json : [{"id": "sr:sport_event:…", "status": "not_started|live|closed|ended|cancelled|…"}, …]
+/tmp/statuts.json : [{"id": "sr:sport_event:…", "status": "not_started|live|closed|cancelled|…", "ended_at": "<ISO UTC, facultatif, seulement si la source donne l'heure>"}, …]
 Les identifiants inconnus sont ignorés ; l'événement est déduit de live/events.json.
 """
 import argparse, datetime as dt, json, os, subprocess, sys, time
@@ -34,6 +34,13 @@ def main():
     now = dt.datetime.fromisoformat(a.now.replace('Z', '+00:00')) if a.now else dt.datetime.now(dt.timezone.utc)
     events = json.load(open(os.path.join(ROOT, 'live', 'events.json'), encoding='utf-8'))
     raw = json.load(open(a.statuses, encoding='utf-8'))
+    def okiso(v):
+        try:
+            t = dt.datetime.fromisoformat(str(v).replace('Z', '+00:00'))
+            return iso(t.astimezone(dt.timezone.utc)) if t <= now + dt.timedelta(minutes=1) else None
+        except Exception:
+            return None
+    given = {r['id']: {k: okiso(r[k]) for k in ('started_at', 'ended_at') if r.get(k) and okiso(r[k])} for r in raw if isinstance(r, dict) and r.get('id')}
     incoming = {r['id']: MAP.get(str(r.get('status', '')).lower().replace(' ', '_')) for r in raw if isinstance(r, dict) and r.get('id')}
     touched = []
     for ev_id, ev in events.items():
@@ -58,6 +65,11 @@ def main():
                 rec['started_at'] = prev['started_at']
             if prev.get('ended_at'):
                 rec['ended_at'] = prev['ended_at']
+            src = given.get(fid, {})
+            if new in ('in_progress', 'finished') and 'started_at' not in rec and src.get('started_at'):
+                rec['started_at'] = src['started_at']  # heure donnée explicitement par la source
+            if new == 'finished' and 'ended_at' not in rec and src.get('ended_at'):
+                rec['ended_at'] = src['ended_at']
             if new == 'in_progress' and 'started_at' not in rec:
                 rec['started_at'] = iso(now)  # première observation : précision = intervalle de relevé
             if new == 'finished' and 'ended_at' not in rec:

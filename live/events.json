@@ -1,0 +1,7 @@
+{
+ "ufc-fn-2026-12-05": {
+  "name": "UFC Fight Night: Adesanya vs. Kopylov",
+  "window_utc": ["2026-12-05T14:40:00Z", "2026-12-05T21:45:00Z"],
+  "fights": ["sr:sport_event:77364218","sr:sport_event:76673210","sr:sport_event:76673208","sr:sport_event:76673214","sr:sport_event:76673206","sr:sport_event:77119742","sr:sport_event:76673204","sr:sport_event:76673212","sr:sport_event:76673216","sr:sport_event:76673218","sr:sport_event:76673220","sr:sport_event:77119744","sr:sport_event:76673224","sr:sport_event:77464142"]
+ }
+}

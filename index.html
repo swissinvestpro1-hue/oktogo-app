@@ -302,6 +302,11 @@ nav.tabs button.act svg{color:var(--red)}
 .bchk.on i{background:var(--red);border-color:var(--red);box-shadow:0 0 24px rgba(255,23,61,.8)}
 .bchk.on svg{opacity:1;transform:scale(1)}
 .bchk.pop i{animation:ckpop .55s var(--ease)}
+.cpill{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:12px 14px;border-radius:16px;text-align:left;font-size:13px;color:var(--t2);background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.18)}
+.cpill b{color:#fff}
+.cpill.ok{border:1px solid rgba(52,199,89,.45);background:rgba(52,199,89,.08)}
+.cpill.ok i{width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:#34C759;display:grid;place-items:center}
+.cpill.warn{border:1px solid rgba(255,176,32,.6);background:rgba(255,176,32,.1)}
 .live{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 6px 0;font-size:12px;color:var(--t2)}
 .live i{width:8px;height:8px;border-radius:50%;flex:0 0 8px;box-shadow:0 0 10px currentColor}
 .hint{margin:6px 6px 0;text-align:center;font-size:13px;color:var(--t2)}
@@ -739,12 +744,41 @@ function cardList(ev){
   return h;
 }
 var SOON=['PFL','ONE','GLORY','Boxe'];
+
+// ---------------------------------------------------------------- alarme iPhone (écran verrouillé) via le raccourci « OKTOGO Réveil »
+var SC_NAME='OKTOGO Réveil';
+function clockPill(){
+  var a=nextAlarm(); if(!a||a.wakeMs==null)return '';
+  var same=a.clockMs!=null&&Math.abs(a.clockMs-a.wakeMs)<60000;
+  if(same)return '<button class="cpill ok" data-clock="'+a.fid+'"><i>'+I_CHK+'</i><span>Alarme iPhone réglée à <b>'+hm(a.wakeMs)+'</b> · sonne même écran verrouillé</span></button>';
+  if(a.clockMs!=null)return '<button class="cpill warn" data-clock="'+a.fid+'"><span>L\'heure a changé : <b>mettre à jour l\'alarme iPhone → '+hm(a.wakeMs)+'</b></span></button>';
+  return '<button class="cpill" data-clock="'+a.fid+'"><span>📱 Pour sonner <b>écran verrouillé</b> : ajouter l\'alarme iPhone · '+hm(a.wakeMs)+'</span></button>';
+}
+function runClock(fid){
+  var a=alarms[fid]; if(!a||a.wakeMs==null)return;
+  if(!prefs.clockSetup){openClockHelp(fid);return;}
+  a.clockMs=a.wakeMs; persist(); renderAll();
+  location.href='shortcuts://run-shortcut?name='+encodeURIComponent(SC_NAME)+'&input=text&text='+encodeURIComponent(hm(a.wakeMs));
+}
+function openClockHelp(fid){
+  S.sheet=null;S.panel='lib';
+  var h=shHead('Sonner écran verrouillé')+
+   '<p class="legal" style="margin:0 4px 12px">Une application web ne peut pas sonner quand l\'iPhone est verrouillé. OKTOGO peut en revanche créer une <b style="color:#fff">vraie alarme iPhone</b> (app Horloge) à l\'heure du réveil, grâce à un raccourci à créer une seule fois (1 minute).</p>'+
+   '<div class="grp">'+
+   ['Ouvre l\'app <b>Raccourcis</b> → <b>+</b> → nomme le raccourci exactement <b>'+SC_NAME+'</b>.',
+    'Ajoute l\'action <b>Obtenir les dates de</b> (« Obtenir des dates à partir de l\'entrée ») avec <b>Entrée du raccourci</b>. Si l\'app le demande, choisis <b>Recevoir : Texte</b>.',
+    'Ajoute l\'action <b>Créer une alarme</b> (Horloge) : heure = <b>Dates</b>, libellé <b>OKTOGO</b>. Désactive « Afficher lors de l\'exécution » si l\'option apparaît.',
+    'Reviens ici et touche le bouton ci-dessous : l\'alarme iPhone est créée.'].map(function(t,i){return '<div class="gi"><div class="lb" style="font-size:14px;line-height:1.45"><b style="color:var(--red)">'+(i+1)+'.</b> '+t+'</div></div>';}).join('')+'</div>'+
+   '<button class="cta" style="margin-top:14px" data-clockok="'+fid+'">Créer l\'alarme iPhone</button>'+
+   '<p class="legal">L\'alarme iPhone est réglée à l\'heure du moment. Si OKTOGO avance le réveil pendant la soirée, un bandeau te proposera de la mettre à jour. Le réveil recalculé en continu reste celui de l\'app (écran allumé).</p>';
+  setHTML($('sheetPane'),h); $('sheet').classList.add('show'); $('sheetPane').scrollTop=0;
+}
 function renderHome(){
   var f=heroPick(), h='';
   if(f){
     var ev=f.ev, st=evStart(ev);
     var m=monitor(ev);
-    h+=heroCard(f)+'<p class="live"><i style="background:'+m.c+'"></i>'+esc(m.t)+'</p><p class="hint">Coche un combat : OKTOGO sonne <b>5 min avant</b> son début, recalculé en direct.</p>';
+    h+=heroCard(f)+clockPill()+'<p class="live"><i style="background:'+m.c+'"></i>'+esc(m.t)+'</p><p class="hint">Coche un combat : OKTOGO sonne <b>5 min avant</b> son début, recalculé en direct.</p>';
     h+='<div class="sh"><h2>'+esc(whenTag(st))+' · '+esc(evTitle(ev))+'</h2><span>'+esc(ev.venue.split(', ').pop())+'</span></div><div class="card">'+cardList(ev)+'</div>';
   } else h+='<div class="card empty">Aucun combat annoncé pour l\'instant.<br>Les prochaines cartes apparaîtront ici.</div>';
   var later=EVENTS.filter(function(ev){return !ev.finished&&(!f||ev!==f.ev);}).sort(function(a,b){return evStart(a)-evStart(b);});
@@ -797,7 +831,7 @@ function renderAlarmsSheet(){
   h+='<div class="grp" style="padding:0 14px">'+act.map(function(a){var f=FIDX[a.fid];
     return '<div class="alr"><button class="tx" data-open="'+f.id+'"><b>'+esc(last(f.a))+' vs '+esc(last(f.b))+'</b><small>'+esc(evTitle(f.ev))+' · '+esc(delayLabel(a.delay))+'</small></button><span class="wt">'+hm(a.wakeMs)+'</span>'+
       '<button class="chk" role="checkbox" aria-checked="true" data-toggle="'+f.id+'" aria-label="Désactiver"><i>'+I_CHK+'</i></button></div>';}).join('')+'</div>'+
-    '<p class="legal">'+esc(m.t)+'. Garde OKTOGO ouvert, écran allumé et iPhone en charge.</p>';
+    clockPill()+'<p class="legal">'+esc(m.t)+'. Pour le réveil recalculé en direct, garde OKTOGO ouvert, écran allumé et iPhone en charge.</p>';
   setHTML($('sheetPane'),h);
 }
 // ---------------------------------------------------------------- feuille : bibliothèque de portraits
@@ -868,6 +902,8 @@ document.addEventListener('click',function(e){
   if((x=t.closest('[data-go]'))){tap();closeSheet();show(x.getAttribute('data-go'));return;}
   if((x=t.closest('[data-lg]'))){tap();var id=x.getAttribute('data-lg');toggleBlock('[data-lgb="'+id+'"]',S.lgOpen,id,x);return;}
   if((x=t.closest('[data-evo]'))){tap();var ei=x.getAttribute('data-evo');toggleBlock('[data-evb="'+ei+'"]',S.evOpen,ei,x);return;}
+  if((x=t.closest('[data-clockok]'))){prefs.clockSetup=true;persist();closeSheet();runClock(x.getAttribute('data-clockok'));return;}
+  if((x=t.closest('[data-clock]'))){tap();runClock(x.getAttribute('data-clock'));return;}
   if((x=t.closest('[data-toggle]'))){var tf=x.getAttribute('data-toggle');if(armedOn(tf)){tap();deactivate(tf);}else activate(tf);return;}
   if((x=t.closest('[data-act="test"]'))){testAlarm();return;}
   if((x=t.closest('[data-arm]'))){activate(x.getAttribute('data-arm'));return;}
@@ -893,7 +929,7 @@ function pollFiles(){
   evs.forEach(function(ev){fetch('live/'+ev.id+'.json?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;})
     .then(function(d){if(d&&typeof d==='object')LIVE[ev.id].data=d;LIVE[ev.id].loaded=true;tick();}).catch(function(){LIVE[ev.id].loaded=true;renderAll();});});
 }
-function startFileMode(){FILE_MODE=true;pollFiles();setInterval(pollFiles,60000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pollFiles();});}
+function startFileMode(){FILE_MODE=true;pollFiles();setInterval(pollFiles,20000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pollFiles();});}
 function waitClaude(){return new Promise(function(res){var t0=Date.now();(function chk(){if(window.claude&&window.claude.use)return res(window.claude);if(Date.now()-t0>10000)return res(null);setTimeout(chk,150);})();});}
 if(FILE_MODE)startFileMode();
 else waitClaude().then(function(cl){
